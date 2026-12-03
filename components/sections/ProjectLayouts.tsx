@@ -17,8 +17,24 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 /* Shared pieces                                                       */
 /* ------------------------------------------------------------------ */
 
-/** Poster-only card used where many cards share the screen (orbit, fan). */
-function MiniCard({ project, active = false }: { project: Project; active?: boolean }) {
+/** Width the poster art is designed at; mini cards scale it down to fit. */
+const ART_BASE = 360;
+
+/**
+ * Poster-only card for the orbit ring. The artwork is laid out at a fixed
+ * design width (ART_BASE) and uniformly scaled to the card's width, so the
+ * wordmarks never overflow on small phones.
+ */
+function MiniCard({
+  project,
+  active = false,
+  width,
+}: {
+  project: Project;
+  active?: boolean;
+  width: number;
+}) {
+  const s = width / ART_BASE;
   return (
     <div
       className={`group relative flex h-full w-full flex-col overflow-hidden rounded-xl border bg-[#0d0d0d] transition-colors duration-500 ${
@@ -26,19 +42,24 @@ function MiniCard({ project, active = false }: { project: Project; active?: bool
       }`}
     >
       <div className="relative flex-[1.4] overflow-hidden">
-        <ProjectArt
-          variant={project.animation}
-          art={project.art}
-          className={`transition-[filter] duration-700 ${
-            active ? "grayscale-0" : "grayscale group-hover:grayscale-0"
-          }`}
-        />
+        <div
+          className="absolute left-0 top-0 origin-top-left"
+          style={{ width: `${100 / s}%`, height: `${100 / s}%`, transform: `scale(${s})` }}
+        >
+          <ProjectArt
+            variant={project.animation}
+            art={project.art}
+            className={`transition-[filter] duration-700 ${
+              active ? "grayscale-0" : "grayscale group-hover:grayscale-0"
+            }`}
+          />
+        </div>
       </div>
-      <div className="flex flex-1 flex-col justify-center p-3">
-        <p className="font-mono text-[9px] uppercase tracking-wider text-paper/45">
+      <div className="flex flex-1 flex-col justify-center p-2.5 sm:p-3">
+        <p className="truncate font-mono text-[8px] uppercase tracking-wider text-paper/45 sm:text-[9px]">
           {project.category}
         </p>
-        <p className="mt-1 line-clamp-2 text-sm font-bold leading-tight">
+        <p className="mt-1 line-clamp-2 break-words text-[12px] font-bold leading-tight sm:text-sm">
           {project.title}
         </p>
       </div>
@@ -153,7 +174,7 @@ function useCycler(n: number, start: number, stepPx: () => number) {
 
   const handlers = {
     tabIndex: 0,
-    style: { touchAction: "pan-y" } as React.CSSProperties,
+    style: { touchAction: "pan-y", WebkitTouchCallout: "none" } as React.CSSProperties,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
@@ -185,6 +206,8 @@ function useCycler(n: number, start: number, stepPx: () => number) {
       }
     },
     onDragStart: (e: React.DragEvent) => e.preventDefault(), // no native link/image ghost-drag
+    // a long press on a phone must not open the link preview / context menu
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   };
   return { i, setI, next, prev, drag, dragging, handlers };
 }
@@ -206,7 +229,7 @@ export function centreOut<T>(items: T[]): { ordered: T[]; centre: number } {
 
 
 /* ------------------------------------------------------------------ */
-/* Loop — endless 3D coverflow; neighbours angled away (default)        */
+/* Loop — endless 3D coverflow, moved only by the visitor (default)    */
 /* ------------------------------------------------------------------ */
 
 export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) {
@@ -218,8 +241,6 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
   const stepPx = () =>
     ((trackRef.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 400) * 0.58;
   const { i, setI, next, prev, drag, dragging, handlers } = useCycler(n, centre, stepPx);
-  const [paused, setPaused] = useState(false);
-  const [inView, setInView] = useState(false);
   const prevI = useRef(i); // index at the last committed render
   useEffect(() => {
     prevI.current = i;
@@ -229,34 +250,12 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
     return o > n / 2 ? o - n : o;
   };
 
-  // Only loop while on screen, so visitors arrive at the centre project.
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), {
-      threshold: 0.4,
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  // Keep looping on its own; pause while the visitor is interacting.
-  useEffect(() => {
-    if (!inView || paused || dragging || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(next, 4000);
-    return () => clearInterval(t);
-  });
-
   return (
     <div
       ref={rootRef}
       className={`select-none overflow-hidden py-6 outline-none ${
         dragging ? "cursor-grabbing" : "cursor-grab"
       }`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
       {...handlers}
     >
       <div ref={trackRef} className="grid justify-items-center [perspective:1600px]">
@@ -313,7 +312,6 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
   const wRef = useRef(w);
   wRef.current = w;
   const { i, setI, next, prev, drag, dragging, handlers } = useCycler(n, centre, () => wRef.current * 0.8);
-  const [paused, setPaused] = useState(false);
   const turns = useRef(0); // continuous rotation so wrap-around spins forward
   const lastI = useRef(centre);
 
@@ -323,12 +321,6 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-
-  useEffect(() => {
-    if (paused || dragging || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(next, 3500);
-    return () => clearInterval(t);
-  });
 
   // keep rotation continuous across the wrap from last → first
   if (i !== lastI.current) {
@@ -347,8 +339,6 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
   return (
     <div
       className="outline-none"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       {...handlers}
     >
       <div
@@ -375,7 +365,7 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
               className="absolute inset-0 [backface-visibility:hidden]"
               style={{ transform: `rotateY(${idx * step}deg) translateZ(${radius}px)` }}
             >
-              <MiniCard project={p} active={idx === i} />
+              <MiniCard project={p} active={idx === i} width={w} />
             </div>
           ))}
         </div>

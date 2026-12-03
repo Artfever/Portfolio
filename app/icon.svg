@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f1f1f"/>
+      <stop offset="1" stop-color="#060606"/>
+    </linearGradient>
+    <!-- user-space gradient so it also paints the perfectly horizontal crossbar -->
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="54">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e4dfd5"/>
+    </linearGradient>
+  </defs>
+  <!-- tile -->
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="#f5f4f0" stroke-opacity="0.16" stroke-width="2"/>
+  <!-- "A" for Artfever: two strong legs meeting at a sharp apex -->
+  <path d="M14 52 L32 19 L50 52" fill="none" stroke="url(#ink)" stroke-width="8" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="round"/>
+  <!-- crossbar runs past the right leg like a brush stroke -->
+  <path d="M21.5 41 H53" fill="none" stroke="url(#ink)" stroke-width="5.5" stroke-linecap="round"/>
+</svg>
