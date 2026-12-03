@@ -32,7 +32,7 @@ export default function Footer() {
         </Reveal>
 
         <div className="mt-16 flex flex-col gap-8 border-t border-paper/10 pt-10 md:flex-row md:items-center md:justify-between">
-          <nav className="flex flex-wrap gap-6" aria-label="Social links">
+          <nav className="flex flex-wrap gap-x-6 gap-y-1" aria-label="Social links">
             {socials.map((s) => (
               <a
                 key={s.label}
@@ -40,14 +40,14 @@ export default function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 data-cursor="link"
-                className="text-sm text-paper/60 transition-colors hover:text-accent"
+                className="inline-block py-2.5 text-sm text-paper/60 transition-colors hover:text-accent"
               >
                 {s.label}
               </a>
             ))}
           </nav>
 
-          <ResumeButton variant="footer" />
+          <ResumeButton variant="footer" className="self-start md:self-auto" />
 
           <p className="font-mono text-xs text-paper/40">
             © {new Date().getFullYear()} Muhammad Shaheer

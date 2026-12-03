@@ -177,7 +177,7 @@ export default function SkillSphere({
           ref={(el) => {
             tagRefs.current[i] = el;
           }}
-          className="absolute left-1/2 top-1/2 whitespace-nowrap font-mono text-sm text-paper/90 transition-colors duration-300 data-[hot='1']:font-bold data-[hot='1']:text-accent data-[hot='1']:[text-shadow:0_0_12px_rgba(237,233,225,0.6)] md:text-[15px]"
+          className="absolute left-1/2 top-1/2 whitespace-nowrap font-mono text-[11px] text-paper/90 sm:text-sm transition-colors duration-300 data-[hot='1']:font-bold data-[hot='1']:text-accent data-[hot='1']:[text-shadow:0_0_12px_rgba(237,233,225,0.6)] md:text-[15px]"
           style={{ opacity: 0 }}
         >
           {t.label}

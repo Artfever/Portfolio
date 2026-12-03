@@ -83,13 +83,13 @@ function NavButtons({
   n: number;
 }) {
   const btn =
-    "flex h-11 w-11 items-center justify-center rounded-full border border-paper/20 text-paper/70 transition-colors duration-300 hover:border-accent hover:text-accent";
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-paper/20 text-paper/70 transition-colors duration-300 hover:border-accent hover:text-accent";
   return (
-    <div className="mt-8 flex items-center justify-center gap-5">
+    <div className="mt-8 flex items-center justify-center gap-3 sm:gap-5">
       <button type="button" onClick={onPrev} data-cursor="link" aria-label="Previous project" className={btn}>
         ←
       </button>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center">
         {Array.from({ length: n }, (_, k) => (
           <button
             key={k}
@@ -98,10 +98,15 @@ function NavButtons({
             data-cursor="link"
             aria-label={`Go to project ${k + 1} of ${n}`}
             aria-current={k === i}
-            className={`h-1.5 rounded-full transition-all duration-500 ease-out-expo ${
-              k === i ? "w-6 bg-accent" : "w-1.5 bg-paper/25 hover:bg-paper/60"
-            }`}
-          />
+            className="group/dot flex h-9 items-center justify-center px-[3px]"
+          >
+            {/* small visual dot inside a finger-sized hit area */}
+            <span
+              className={`block h-1.5 rounded-full transition-all duration-500 ease-out-expo ${
+                k === i ? "w-6 bg-accent" : "w-1.5 bg-paper/25 group-hover/dot:bg-paper/60"
+              }`}
+            />
+          </button>
         ))}
       </div>
       <button type="button" onClick={onNext} data-cursor="link" aria-label="Next project" className={btn}>
@@ -111,29 +116,77 @@ function NavButtons({
   );
 }
 
-/** Index state + keyboard arrows + horizontal swipe for carousel layouts. */
-function useCycler(n: number, start = 0) {
+/**
+ * Index state + keyboard arrows + live drag for the carousel layouts.
+ *
+ * Hold the mouse button (or put a finger down) anywhere on the carousel and
+ * drag: `drag` follows the pointer in fractional "steps" (positive = dragged
+ * right), and on release the carousel snaps to the nearest project — a long
+ * drag skips several. The gesture locks to an axis after a few pixels, so a
+ * mostly-vertical swipe still scrolls the page on touch screens
+ * (with `touch-action: pan-y`). A drag never counts as a click.
+ */
+function useCycler(n: number, start: number, stepPx: () => number) {
   const [i, setI] = useState(start);
+  const [drag, setDrag] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const g = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  const suppressClick = useRef(false);
   const next = () => setI((v) => mod(v + 1, n));
   const prev = () => setI((v) => mod(v - 1, n));
-  const startX = useRef<number | null>(null);
+
+  const end = (e: React.PointerEvent, commit: boolean) => {
+    const st = g.current;
+    g.current = null;
+    if (!st || st.axis !== "x") return;
+    const dx = e.clientX - st.x;
+    if (commit) {
+      let k = Math.round(-dx / stepPx());
+      if (k === 0 && Math.abs(dx) > 40) k = dx < 0 ? 1 : -1; // a short flick still moves one
+      setI((v) => mod(v + k, n));
+    }
+    setDrag(0);
+    setDragging(false);
+    suppressClick.current = true;
+    setTimeout(() => (suppressClick.current = false), 0);
+  };
+
   const handlers = {
     tabIndex: 0,
+    style: { touchAction: "pan-y" } as React.CSSProperties,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
     },
     onPointerDown: (e: React.PointerEvent) => {
-      startX.current = e.clientX;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      g.current = { x: e.clientX, y: e.clientY, axis: null };
     },
-    onPointerUp: (e: React.PointerEvent) => {
-      if (startX.current === null) return;
-      const dx = e.clientX - startX.current;
-      startX.current = null;
-      if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+    onPointerMove: (e: React.PointerEvent) => {
+      const st = g.current;
+      if (!st) return;
+      const dx = e.clientX - st.x;
+      const dy = e.clientY - st.y;
+      if (!st.axis && Math.hypot(dx, dy) > 8) {
+        st.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (st.axis === "x") {
+          setDragging(true);
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        }
+      }
+      if (st.axis === "x") setDrag(dx / stepPx());
     },
+    onPointerUp: (e: React.PointerEvent) => end(e, true),
+    onPointerCancel: (e: React.PointerEvent) => end(e, false),
+    onClickCapture: (e: React.MouseEvent) => {
+      if (suppressClick.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    onDragStart: (e: React.DragEvent) => e.preventDefault(), // no native link/image ghost-drag
   };
-  return { i, setI, next, prev, handlers };
+  return { i, setI, next, prev, drag, dragging, handlers };
 }
 
 /**
@@ -159,10 +212,14 @@ export function centreOut<T>(items: T[]): { ordered: T[]; centre: number } {
 export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) {
   const { ordered: items, centre } = centreOut(ranked);
   const n = items.length;
-  const { i, setI, next, prev, handlers } = useCycler(n, centre);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  // one step = the horizontal distance between neighbouring cards (58% of a card)
+  const stepPx = () =>
+    ((trackRef.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 400) * 0.58;
+  const { i, setI, next, prev, drag, dragging, handlers } = useCycler(n, centre, stepPx);
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const prevI = useRef(i); // index at the last committed render
   useEffect(() => {
     prevI.current = i;
@@ -185,7 +242,7 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
 
   // Keep looping on its own; pause while the visitor is interacting.
   useEffect(() => {
-    if (!inView || paused || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!inView || paused || dragging || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(next, 4000);
     return () => clearInterval(t);
   });
@@ -193,18 +250,23 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden py-6 outline-none"
+      className={`select-none overflow-hidden py-6 outline-none ${
+        dragging ? "cursor-grabbing" : "cursor-grab"
+      }`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       {...handlers}
     >
-      <div className="grid justify-items-center [perspective:1600px]">
+      <div ref={trackRef} className="grid justify-items-center [perspective:1600px]">
         {items.map((p, idx) => {
           // circular offset: the shortest way round, so the ring never ends
           const off = circ(idx - i);
-          const abs = Math.abs(off);
+          // while dragging, cards follow the pointer continuously
+          const eff = off + drag;
+          const abs = Math.abs(eff);
+          const tilt = Math.max(-1, Math.min(1, eff));
           // a card wrapping from one end to the other jumps instead of sliding across
           const wrapped = Math.abs(off - circ(idx - prevI.current)) > 1;
           return (
@@ -218,16 +280,16 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
                 }
               }}
               className={`[grid-area:1/1] w-[min(80vw,460px)] rounded-2xl bg-ink ease-out-expo ${
-                wrapped ? "transition-none" : "transition-all duration-700"
+                wrapped || dragging ? "transition-none" : "transition-all duration-700"
               }`}
               style={{
-                transform: `translateX(${off * 58}%) translateZ(${-abs * 160}px) rotateY(${
-                  off === 0 ? 0 : off > 0 ? -38 : 38
+                transform: `translateX(${eff * 58}%) translateZ(${-abs * 160}px) rotateY(${
+                  -tilt * 38
                 }deg)`,
-                zIndex: 100 - abs,
-                opacity: abs > 3 ? 0 : 1 - abs * 0.18,
-                filter: off ? "brightness(0.55)" : undefined,
-                cursor: off ? "pointer" : undefined,
+                zIndex: Math.round(100 - abs * 10),
+                opacity: abs > 3.5 ? 0 : Math.max(0, 1 - abs * 0.18),
+                filter: abs > 0.05 ? `brightness(${1 - Math.min(1, abs) * 0.45})` : undefined,
+                cursor: off && !dragging ? "pointer" : undefined,
               }}
             >
               <ProjectCard project={p} onOpen={onOpen} onDescribe={onDescribe} />
@@ -247,8 +309,10 @@ export function CoverflowLayout({ items: ranked, onOpen, onDescribe }: LayoutPro
 export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) {
   const { ordered: items, centre } = centreOut(ranked);
   const n = items.length;
-  const { i, setI, next, prev, handlers } = useCycler(n, centre);
   const [w, setW] = useState(240);
+  const wRef = useRef(w);
+  wRef.current = w;
+  const { i, setI, next, prev, drag, dragging, handlers } = useCycler(n, centre, () => wRef.current * 0.8);
   const [paused, setPaused] = useState(false);
   const turns = useRef(0); // continuous rotation so wrap-around spins forward
   const lastI = useRef(centre);
@@ -261,7 +325,7 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
   }, []);
 
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || dragging || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(next, 3500);
     return () => clearInterval(t);
   });
@@ -276,7 +340,8 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
 
   const step = 360 / n;
   const radius = Math.max(w * 0.9, w / 2 / Math.tan(Math.PI / n) + 30);
-  const rot = (i + turns.current * n) * step;
+  // dragging right brings the previous projects round to the front
+  const rot = (i + turns.current * n - drag) * step;
   const h = w * 1.3;
 
   return (
@@ -287,11 +352,15 @@ export function OrbitLayout({ items: ranked, onOpen, onDescribe }: LayoutProps) 
       {...handlers}
     >
       <div
-        className="relative mx-auto overflow-hidden [perspective:1800px]"
+        className={`relative mx-auto select-none overflow-hidden [perspective:1800px] ${
+          dragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
         style={{ height: h + 90 }}
       >
         <div
-          className="absolute left-1/2 top-1/2 transition-transform duration-1000 ease-out-expo [transform-style:preserve-3d]"
+          className={`absolute left-1/2 top-1/2 ease-out-expo [transform-style:preserve-3d] ${
+            dragging ? "" : "transition-transform duration-1000"
+          }`}
           style={{
             width: w,
             height: h,

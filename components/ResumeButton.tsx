@@ -37,7 +37,7 @@ export default function ResumeButton({
     variant === "hero"
       ? "px-7 py-3.5 text-[15px]"
       : variant === "floating"
-        ? "px-4 py-2.5 text-[13px] shadow-[0_8px_30px_-6px_rgba(237,233,225,0.45)]"
+        ? "px-3.5 py-2 text-[12px] shadow-[0_8px_30px_-6px_rgba(237,233,225,0.45)] md:px-4 md:py-2.5 md:text-[13px]"
         : "px-5 py-2.5 text-sm";
 
   return (

@@ -164,7 +164,7 @@ export default function Projects() {
               onClick={() => changeFilter(ALL)}
               data-cursor="link"
               aria-pressed={filter === ALL}
-              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors duration-300 ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 font-mono text-[11px] uppercase tracking-wider transition-colors duration-300 ${
                 filter === ALL
                   ? "border-accent bg-accent text-ink"
                   : "border-paper/20 text-paper/60 hover:border-accent hover:text-accent"
