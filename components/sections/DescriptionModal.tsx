@@ -79,9 +79,11 @@ export default function DescriptionModal({
         </button>
 
         <div className="flex items-center gap-4">
-          <span className="font-mono text-accent">{project.index}</span>
           <h2 className="text-2xl font-bold md:text-4xl">{project.title}</h2>
         </div>
+        <p className="mt-3 font-mono text-xs uppercase tracking-wider text-paper/50">
+          {project.category}
+        </p>
 
         <p className="mt-6 text-lg leading-relaxed text-paper/80">
           {project.description}

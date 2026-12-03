@@ -82,7 +82,6 @@ export default function ProjectModal({
         </button>
 
         <div className="flex items-center gap-4">
-          <span className="font-mono text-accent">{project.index}</span>
           <h2 className="text-3xl font-bold md:text-5xl">{project.title}</h2>
         </div>
 
@@ -98,8 +97,8 @@ export default function ProjectModal({
               playsInline
               preload="metadata"
             />
-          ) : project.animation ? (
-            <ProjectArt variant={project.animation} />
+          ) : project.animation || project.art ? (
+            <ProjectArt variant={project.animation} art={project.art} />
           ) : project.posterSrc ? (
             <Image
               src={project.posterSrc}

@@ -8,8 +8,8 @@ import Reveal from "@/components/Reveal";
 
 const stats = [
   { value: 2.5, decimals: 1, suffix: "+", label: "Years coding" },
-  { value: 10, suffix: "+", label: "Projects built" },
-  { value: 13, suffix: "+", label: "Technologies" },
+  { value: 14, suffix: "+", label: "Projects built" },
+  { value: 35, suffix: "+", label: "Technologies" },
 ];
 
 function Stat({
@@ -113,14 +113,17 @@ export default function About() {
               <p>
                 I&apos;m Muhammad Shaheer, a software engineer and third-year
                 Software Engineering student at FAST NUCES Islamabad. I&apos;ve been
-                coding for 2.5+ years and have built 10+ projects spanning web,
-                desktop, and systems programming.
+                coding for 2.5+ years and have built 14+ projects spanning web,
+                desktop, AI/ML, and systems programming — from an 8086 assembly
+                game to a multi-agent system running on Kubernetes.
               </p>
               <p>
-                I love building all kinds of applications — right now I&apos;m
-                focused on one for animal welfare. I work across the stack with
-                C++, C#, Java, and the JavaScript ecosystem, and edit video on
-                the side.
+                I enjoy taking an idea all the way to a finished product: a clean
+                interface on top, solid engineering underneath, and tests to
+                prove it works. I work across the stack with Python, TypeScript,
+                Java, C++, and C#, ship with Docker and CI pipelines, and have
+                built for hackathons like Kiroween and Bano Qabil. Off the
+                keyboard, I edit video.
               </p>
             </Reveal>
 

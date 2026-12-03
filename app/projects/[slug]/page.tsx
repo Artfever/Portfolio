@@ -39,10 +39,12 @@ export default function ProjectPage({ params }: Params) {
 
         <div className="mt-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="font-mono text-accent">{project.index}</span>
             <h1 className="mt-2 text-4xl font-bold md:text-6xl">
               {project.title}
             </h1>
+            <p className="mt-3 font-mono text-xs uppercase tracking-wider text-paper/50">
+              {project.category}
+            </p>
           </div>
           <div className="flex gap-4">
             {project.liveUrl && (
@@ -80,8 +82,8 @@ export default function ProjectPage({ params }: Params) {
               playsInline
               preload="metadata"
             />
-          ) : project.animation ? (
-            <ProjectArt variant={project.animation} />
+          ) : project.animation || project.art ? (
+            <ProjectArt variant={project.animation} art={project.art} />
           ) : project.posterSrc ? (
             <Image
               src={project.posterSrc}

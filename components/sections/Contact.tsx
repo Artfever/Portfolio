@@ -13,7 +13,7 @@ const socials = [
   {
     label: "LinkedIn",
     value: "Muhammad Shaheer",
-    href: "https://www.linkedin.com/in/muhammad-shaheer-28bb1a3ab/",
+    href: "https://www.linkedin.com/in/muhammad-shaheer-581ab6453/",
   },
   {
     label: "Instagram",

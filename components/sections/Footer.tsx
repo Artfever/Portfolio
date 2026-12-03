@@ -1,10 +1,11 @@
+import ResumeButton from "@/components/ResumeButton";
 import Reveal from "@/components/Reveal";
 
 const socials = [
   { label: "GitHub", href: "https://github.com/Artfever" },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/muhammad-shaheer-28bb1a3ab/",
+    href: "https://www.linkedin.com/in/muhammad-shaheer-581ab6453/",
   },
   { label: "Email", href: "mailto:shaheerraiden@gmail.com" },
 ];
@@ -46,14 +47,7 @@ export default function Footer() {
             ))}
           </nav>
 
-          <a
-            href="/resume.pdf"
-            download
-            data-cursor="link"
-            className="text-sm text-paper/60 transition-colors hover:text-accent"
-          >
-            Download résumé ↗
-          </a>
+          <ResumeButton variant="footer" />
 
           <p className="font-mono text-xs text-paper/40">
             © {new Date().getFullYear()} Muhammad Shaheer

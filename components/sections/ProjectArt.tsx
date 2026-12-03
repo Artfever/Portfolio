@@ -1,4 +1,5 @@
 import FlakeArt from "./FlakeArt";
+import type { WordmarkArt } from "@/data/projects";
 
 export type ArtVariant = "flake" | "sdrmis" | "cdiem" | "ocean";
 
@@ -115,15 +116,81 @@ function Ocean() {
 }
 
 /**
+ * Generic poster: a themed wordmark over one of the shared background effects
+ * (rising streaks, forensic grid + scan line, or sonar rings). Colours come
+ * from the project's data entry.
+ */
+function Wordmark({ art }: { art: WordmarkArt }) {
+  const [top, mid, bottom] = art.bg;
+  return (
+    <>
+      <div
+        className="absolute inset-0"
+        style={{ background: `linear-gradient(to bottom, ${top}, ${mid}, ${bottom})` }}
+      />
+      {art.effect === "streak" && (
+        <div className="absolute inset-0">
+          {STREAKS.map((s, i) => (
+            <span
+              key={i}
+              className="psa-streak"
+              style={{
+                left: s.l,
+                width: s.w,
+                height: s.h,
+                animationDuration: `${s.d}s`,
+                animationDelay: `${s.dl}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {art.effect === "grid" && (
+        <>
+          <div className="psa-grid absolute inset-0" />
+          <div className="psa-scan" />
+        </>
+      )}
+      {art.effect === "ring" && (
+        <div className="absolute inset-0">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="psa-ring" style={{ animationDelay: `${i}s` }} />
+          ))}
+        </div>
+      )}
+      <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+        <div className="flake-float flex flex-col items-center leading-none">
+          <span
+            className="text-3xl font-extrabold tracking-tight md:text-4xl"
+            style={{ color: art.titleColor }}
+          >
+            {art.title}
+          </span>
+          <span
+            className="mt-2 text-[10px] font-semibold uppercase tracking-[0.25em] md:text-xs"
+            style={{ color: art.taglineColor }}
+          >
+            {art.tagline}
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
  * Animated poster for a project card / detail view. Flake delegates to its
- * dedicated snow scene; the others render a themed mark/wordmark over a
- * background animation unique to each project.
+ * dedicated snow scene; the bespoke variants render a themed mark/wordmark
+ * over a background animation unique to each project; everything else uses
+ * the data-driven `art` wordmark.
  */
 export default function ProjectArt({
   variant,
+  art,
   className,
 }: {
-  variant: ArtVariant;
+  variant?: ArtVariant;
+  art?: WordmarkArt;
   className?: string;
 }) {
   if (variant === "flake") return <FlakeArt className={className} />;
@@ -133,6 +200,7 @@ export default function ProjectArt({
       {variant === "sdrmis" && <Sdrmis />}
       {variant === "cdiem" && <Cdiem />}
       {variant === "ocean" && <Ocean />}
+      {!variant && art && <Wordmark art={art} />}
     </div>
   );
 }

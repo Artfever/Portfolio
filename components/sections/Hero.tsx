@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { onPreloadComplete, scrollToSection } from "@/lib/lenis";
+import ResumeButton from "@/components/ResumeButton";
 
 /**
  * Hero: headline + role over the site-wide particle background (see
@@ -63,9 +64,26 @@ export default function Hero() {
 
         <div className="mx-auto mt-8 max-w-2xl overflow-hidden">
           <p data-hero-line className="text-base text-paper/70 md:text-lg">
-            Software Engineer building applications across web, desktop &amp;
-            systems — currently focused on one for animal welfare.
+            Software Engineer building applications across web, desktop, AI
+            &amp; systems.
           </p>
+        </div>
+
+        <div className="mt-10 overflow-hidden pb-2 pt-1">
+          <div
+            data-hero-line
+            className="flex flex-wrap items-center justify-center gap-3"
+          >
+            <ResumeButton variant="hero" />
+            <button
+              type="button"
+              onClick={() => scrollToSection("#projects")}
+              data-cursor="link"
+              className="inline-flex items-center gap-2 rounded-full border border-paper/30 px-7 py-3.5 text-[15px] font-semibold text-paper transition-colors duration-300 hover:border-accent hover:text-accent"
+            >
+              View projects <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
       </div>
 

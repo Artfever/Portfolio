@@ -4,6 +4,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 import Preloader from "@/components/Preloader";
 import CustomCursor from "@/components/CustomCursor";
 import NavDots from "@/components/NavDots";
+import { FloatingResume } from "@/components/ResumeButton";
 import Background from "@/components/three/Background";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -51,6 +52,7 @@ export default function RootLayout({
         <Preloader />
         <CustomCursor />
         <NavDots />
+        <FloatingResume />
         <SmoothScroll>{children}</SmoothScroll>
         <Analytics />
       </body>
